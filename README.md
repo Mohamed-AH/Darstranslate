@@ -27,11 +27,11 @@ audio or text leaves the iPad.
 
 The app is a folder of static files with no build step. Any HTTPS static host works.
 
-With Cloudflare Pages, from a GitHub repository holding these files:
-
-1. In Cloudflare, open **Workers & Pages › Create › Pages › Connect to Git** and pick the repository.
-2. Framework preset **None**, build command empty, build output directory `/`.
-3. Save and deploy. The app is then at `https://<project>.pages.dev/`, and each push to `main` updates it.
+**Cloudflare Workers (how Dars runs now).** `wrangler.jsonc` and `worker.js` set it up: the Worker serves the
+app's files, and passes through the translator's files from Hugging Face and ONNX Runtime from jsDelivr at
+`/hf/` and `/cdn/` (only those exact files), because Safari on the iPad couldn't download them from Hugging Face
+directly. In Cloudflare, connect the GitHub repository to a Worker named `darstranslate` (the `name` in
+`wrangler.jsonc` must match the Worker's name). Each push to `main` deploys it.
 
 With GitHub Pages:
 
@@ -89,6 +89,7 @@ node tools/test-node.mjs lesson.f32 ar-EG
 | `asr-worker.js`, `segmenter.js` | speech recognition and sentence splitting |
 | `mt-worker.js` | translation |
 | `sw.js`, `manifest.webmanifest`, icons | offline support and Home Screen install |
+| `worker.js`, `wrangler.jsonc`, `.assetsignore` | the Cloudflare Worker that serves the site and passes on the translator's downloads |
 | `tinyasr.wasm`, `tinyasr-relaxed.wasm` | tinyasr's WebAssembly builds (from its repository, commit c2e03f2) |
 | `ar.tzf.gz.part0`, `ar.tzf.gz.part1` | tinyasr's Arabic model, split in two (the app joins them) |
 | `silero_vad.onnx.gz` | Silero VAD (MIT), which tinyasr uses to find speech |

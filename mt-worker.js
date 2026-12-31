@@ -7,9 +7,16 @@ import { pipeline, env } from "./transformers.js";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
-// ONNX Runtime's WebAssembly files: Transformers.js picks the build that suits this browser and fetches it from
-// jsDelivr on the first run, then keeps it in its own cache with the model, so later runs need no internet.
+// ONNX Runtime's WebAssembly files: Transformers.js picks the build that suits this browser, fetches it on the
+// first run, then keeps it in its own cache with the model, so later runs need no internet.
 env.backends.onnx.wasm.numThreads = 1;  // the page isn't cross-origin isolated; one thread is enough for sentences
+// Both come through this site (worker.js passes them on), since Safari on the iPad couldn't reach Hugging Face.
+const SITE = self.location.origin + "/";  // worker.js answers /hf/ and /cdn/ at the site's root
+env.remoteHost = SITE + "hf/";
+const ort = env.backends.onnx.wasm.wasmPaths;
+if (ort && typeof ort === "object") {
+  for (const k of ["mjs", "wasm"]) if (typeof ort[k] === "string") ort[k] = ort[k].replace("https://cdn.jsdelivr.net/", SITE + "cdn/");
+}
 
 const say = err => postMessage({ type: "error", text: String((err && (err.message || err.reason?.message || err.reason)) || err) });
 self.addEventListener("error", e => say(e.message || e.error || "translator failed to start"));
@@ -24,7 +31,7 @@ env.fetch = async (url, opts) => {
 
 // The model's files, downloaded here with plain requests and put where Transformers.js looks first (its cache,
 // under the keys it uses), so loading the model makes no network request: no "Range" metadata requests, which
-// Safari can fail on Hugging Face's redirects, and nothing at all once the files are on the iPad.
+// Safari can fail on, and nothing at all once the files are on the iPad.
 const FILES = ["config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json",
   "onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"];
 const cacheKey = (url, file) => file === "tokenizer_config.json" ? url + "?__transformersjs_cache_version=1" : url;
@@ -32,7 +39,7 @@ const cacheKey = (url, file) => file === "tokenizer_config.json" ? url + "?__tra
 async function prefetch(model) {
   const cache = await caches.open(env.cacheKey || "transformers-cache");
   const wasm = env.backends.onnx.wasm.wasmPaths || {};
-  const jobs = FILES.map(f => ({ name: f, url: `https://huggingface.co/${model}/resolve/main/${f}`, key: null }))
+  const jobs = FILES.map(f => ({ name: f, url: `${env.remoteHost}${model}/resolve/main/${f}`, key: null }))
     .concat([wasm.wasm, wasm.mjs].filter(u => typeof u === "string").map(u => ({ name: u.split("/").pop(), url: u, key: u })));
   for (const j of jobs) j.key = j.key || cacheKey(j.url, j.name);
   const sizes = {}, got = {};

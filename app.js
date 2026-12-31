@@ -1,7 +1,7 @@
 // Dars: live Arabic lesson transcription (tinyasr) and English translation (Opus-MT), all on the device.
 import { Segmenter } from "./segmenter.js";
 
-export const APP_VERSION = "1.4";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
+export const APP_VERSION = "1.5";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
@@ -226,7 +226,7 @@ async function onIpad() {
   };
   return {
     asr: (await has(BIG_CACHE, u => u.endsWith("ar.tzf.gz.part1"))) && (await has(BIG_CACHE, u => u.endsWith("ar.tzf.gz.part0"))),
-    mt: await has(MT_CACHE, u => u.includes("opus-mt-ar-en") && u.includes("decoder_model_merged_quantized")),
+    mt: await has(MT_CACHE, u => u.startsWith(location.origin + "/hf/") && u.includes("decoder_model_merged_quantized")),
   };
 }
 async function showStorage() {
@@ -246,7 +246,11 @@ async function removeOldCopies() {
   const big = await caches.open(BIG_CACHE);
   for (const r of await big.keys()) if (!keep.test(new URL(r.url).pathname)) { await big.delete(r); n++; }
   const mtc = await caches.open(MT_CACHE);
-  for (const r of await mtc.keys()) if (!/opus-mt-ar-en|onnxruntime-web/.test(r.url)) { await mtc.delete(r); n++; }
+  // only the copies this version uses: the translator's files as they now come, through this site
+  for (const r of await mtc.keys()) {
+    const u = new URL(r.url);
+    if (u.origin !== location.origin || !/opus-mt-ar-en|onnxruntime-web/.test(u.pathname)) { await mtc.delete(r); n++; }
+  }
   await showStorage();
   status(n ? `Removed ${n} old file${n > 1 ? "s" : ""}. ${$("storage").textContent}` : "No old copies found. " + $("storage").textContent);
 }
