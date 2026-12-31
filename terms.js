@@ -1,4 +1,4 @@
-// Islamic terms the translator often gets wrong (common words it gets right, like prayer or the Prophet, are left out), with their usual English. Dars shows the ones it finds in a
+// Islamic terms the translator often gets wrong (common words it gets right, like prayer or the Prophet, are left out; "the hadith" stays, since it often writes "the talk"), with their usual English. Dars shows the ones it finds in a
 // sentence under that sentence's English, so a reader sees "الردة: apostasy" even when the machine wrote "lobby".
 // Each entry: Arabic as usually written (with ال where it's normally used), English. Matching ignores diacritics,
 // hamza forms, ة/ه and ى/ي, the prefixes و ف ب ل ك, and ال (an entry with ال also matches the word without it,
@@ -28,6 +28,8 @@ const LIST = [
   ["الرياء", "showing off in worship"], ["التقوى", "taqwa (mindfulness of Allah)"], ["الأعمال", "deeds"],
   ["النية", "intention"], ["الذكر", "dhikr (remembrance of Allah)"],
   // hadith
+  ["الحديث", "the hadith"], ["ألفاظ الحديث", "the wording of the hadith"], ["التأويل", "ta'wil (interpreting a text other than its apparent meaning)"],
+  ["الظاهر", "the apparent (literal) meaning"], ["المحكم", "clear in meaning (muhkam)"], ["المتشابه", "ambiguous in meaning (mutashabih)"],
   ["الإسناد", "chain of narrators (isnad)"], ["السند", "chain of narrators"],
   ["المتن", "text of the hadith (matn)"], ["الراوي", "narrator"], ["متفق عليه", "agreed upon (by al-Bukhari and Muslim)"],
   ["أخرجه", "reported by"], ["رواه", "narrated by"], ["حديث صحيح", "an authentic (sahih) hadith"],
@@ -41,7 +43,8 @@ const LIST = [
   ["رضي الله عنهم", "may Allah be pleased with them"], ["رضي الله عنهما", "may Allah be pleased with them both"],
   ["رحمه الله", "may Allah have mercy on him"], ["رحمهم الله", "may Allah have mercy on them"],
   ["سبحانه وتعالى", "glorified and exalted is He"], ["عز وجل", "the Mighty and Majestic"], ["تبارك وتعالى", "blessed and exalted is He"],
-  ["إن شاء الله", "if Allah wills"], ["الحمد لله", "all praise is for Allah"], ["بسم الله", "in the name of Allah"],
+  ["إن شاء الله", "if Allah wills"], ["الحمد لله", "all praise is for Allah"], ["بارك الله فيكم", "may Allah bless you"], ["بارك الله فيك", "may Allah bless you"],
+  ["جزاك الله خيرا", "may Allah reward you with good"], ["جزاكم الله خيرا", "may Allah reward you all with good"], ["بسم الله", "in the name of Allah"],
   ["سبحان الله", "glory be to Allah"], ["الله أكبر", "Allah is the Greatest"], ["لا إله إلا الله", "none has the right to be worshipped but Allah"],
   ["رسول الله", "the Messenger of Allah ﷺ"], 
   // fiqh and usul
@@ -59,7 +62,7 @@ const LIST = [
   ["التفسير", "tafsir (explanation of the Quran)"], ["التجويد", "tajwid (rules of recitation)"],
 ];
 // words whose bare form (without ال) means something else
-const EXACT = new Set(["الذكر", "الحدود", "الفرض", "الواجب", "الحرام", "الحلال", "الغيب", "النية", "الوعد", "الدليل", "المجمل", "العدة", "الآخرة", "الأعمال", "السند", "المتن", "الراوي", "المفصل"]);
+const EXACT = new Set(["الحديث", "الظاهر", "المحكم", "المتشابه", "الذكر", "الحدود", "الفرض", "الواجب", "الحرام", "الحلال", "الغيب", "النية", "الوعد", "الدليل", "المجمل", "العدة", "الآخرة", "الأعمال", "السند", "المتن", "الراوي", "المفصل"]);
 
 const norm = s => s.replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 const PREFIX = /^(?:[وف]?(?:[بلك])?)/;
