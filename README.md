@@ -18,7 +18,7 @@ audio or text leaves the iPad.
 3. `segmenter.js` turns final words into sentences (at `. ? ! ؟`, at a pause, or every 40 words at most).
 4. `mt-worker.js` translates each finished sentence. While a sentence is still being spoken, a rough translation of
    it is shown in the live box and refreshed every few seconds.
-5. `terms.js` holds about 150 Islamic terms the translator often gets wrong (creed, hadith, fiqh, honorifics).
+5. `terms.js` holds about 130 Islamic terms the translator often gets wrong (creed, hadith, fiqh, honorifics).
    Under each English line, Dars lists the ones it finds in that sentence with their usual English, such as
    الردة: apostasy. The saved text file includes them.
 6. Each lesson is saved in the browser's storage on the iPad. **Save / Share** exports it as a text file
