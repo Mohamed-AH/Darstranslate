@@ -15,6 +15,52 @@ const say = err => postMessage({ type: "error", text: String((err && (err.messag
 self.addEventListener("error", e => say(e.message || e.error || "translator failed to start"));
 self.addEventListener("unhandledrejection", e => say(e.reason));
 
+// Name the address in any fetch error, so the page can say which download failed.
+const plainFetch = env.fetch;
+env.fetch = async (url, opts) => {
+  try { return await plainFetch(url, opts); }
+  catch (e) { throw new Error(`${e.message} (${String(url).replace(/^https:\/\//, "").slice(0, 120)})`); }
+};
+
+// The model's files, downloaded here with plain requests and put where Transformers.js looks first (its cache,
+// under the keys it uses), so loading the model makes no network request: no "Range" metadata requests, which
+// Safari can fail on Hugging Face's redirects, and nothing at all once the files are on the iPad.
+const FILES = ["config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json",
+  "onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"];
+const cacheKey = (url, file) => file === "tokenizer_config.json" ? url + "?__transformersjs_cache_version=1" : url;
+
+async function prefetch(model) {
+  const cache = await caches.open(env.cacheKey || "transformers-cache");
+  const wasm = env.backends.onnx.wasm.wasmPaths || {};
+  const jobs = FILES.map(f => ({ name: f, url: `https://huggingface.co/${model}/resolve/main/${f}`, key: null }))
+    .concat([wasm.wasm, wasm.mjs].filter(u => typeof u === "string").map(u => ({ name: u.split("/").pop(), url: u, key: u })));
+  for (const j of jobs) j.key = j.key || cacheKey(j.url, j.name);
+  const sizes = {}, got = {};
+  const report = () => {
+    let loaded = 0, total = 0;
+    for (const j of jobs) { loaded += got[j.name] || 0; total += sizes[j.name] || 0; }
+    postMessage({ type: "progress", loaded, total });
+  };
+  for (const j of jobs) {  // one at a time: a 59 MB file at a time is easier on an iPad's memory
+    if (await cache.match(j.key)) continue;
+    let res;
+    try { res = await fetch(j.url); }
+    catch (e) { throw new Error(`${e.message} while downloading ${j.name}`); }
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText} while downloading ${j.name}`);
+    sizes[j.name] = +res.headers.get("content-length") || 0;
+    const reader = res.body.getReader(), parts = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value); got[j.name] = (got[j.name] || 0) + value.length; report();
+    }
+    const blob = new Blob(parts, { type: res.headers.get("content-type") || "application/octet-stream" });
+    try {
+      await cache.put(j.key, new Response(blob, { headers: { "content-length": String(blob.size), "content-type": blob.type } }));
+    } catch (e) { throw new Error(`couldn't save ${j.name} on this iPad (${e.message}); is the storage full?`); }
+  }
+}
+
 let translator = null, loading = null;
 const files = {};  // file -> {loaded, total}
 
@@ -32,6 +78,8 @@ async function load(model) {
   if (translator) return;
   if (!loading) loading = (async () => {
     const t = performance.now();
+    await prefetch(model);
+    postMessage({ type: "progress", loaded: 1, total: 1, starting: true });
     translator = await pipeline("translation", model, { dtype: "q8", device: "wasm", progress_callback: progress });
     postMessage({ type: "ready", ms: performance.now() - t });
   })().catch(err => { loading = null; throw err; });

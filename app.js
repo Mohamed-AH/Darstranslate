@@ -1,7 +1,7 @@
 // Dars: live Arabic lesson transcription (tinyasr) and English translation (Opus-MT), all on the device.
 import { Segmenter } from "./segmenter.js";
 
-export const APP_VERSION = "1.3";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
+export const APP_VERSION = "1.4";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
@@ -103,6 +103,7 @@ function translateMissing(l) {
 mt.onmessage = ev => {
   const m = ev.data;
   if (m.type === "progress") {
+    if (m.starting) { setRow("mtState", "starting…"); return; }
     if ($("mtState").textContent.startsWith("loading from")) return;
     setRow("mtState", m.total ? `${Math.round(100 * m.loaded / m.total)}% of ${Math.round(m.total / 1e6)} MB` : "starting…");
   } else if (m.type === "ready") {
