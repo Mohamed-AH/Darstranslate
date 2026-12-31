@@ -7,13 +7,13 @@ import { pipeline, env } from "./transformers.js";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
-// ONNX Runtime from this site, not from a CDN, so it works offline: its plain CPU build (no WebGPU), the one
-// Transformers.js itself picks for Safari without WebGPU, at half the size of the asyncify build.
-env.backends.onnx.wasm.wasmPaths = {
-  mjs: new URL("./ort-wasm-simd-threaded.mjs", import.meta.url).href,
-  wasm: new URL("./ort-wasm-simd-threaded.wasm", import.meta.url).href,
-};
+// ONNX Runtime's WebAssembly files: Transformers.js picks the build that suits this browser and fetches it from
+// jsDelivr on the first run, then keeps it in its own cache with the model, so later runs need no internet.
 env.backends.onnx.wasm.numThreads = 1;  // the page isn't cross-origin isolated; one thread is enough for sentences
+
+const say = err => postMessage({ type: "error", text: String((err && (err.message || err.reason?.message || err.reason)) || err) });
+self.addEventListener("error", e => say(e.message || e.error || "translator failed to start"));
+self.addEventListener("unhandledrejection", e => say(e.reason));
 
 let translator = null, loading = null;
 const files = {};  // file -> {loaded, total}

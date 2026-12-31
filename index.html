@@ -45,6 +45,7 @@ label.chk { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align
 .row { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding: 3px 0; }
 .row span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 .row span.ok { color: var(--ok); }
+#setup p.err { color: var(--live); font-size: 14px; overflow-wrap: anywhere; }
 #transcript { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0 18px; background: var(--surface);
   border: 1px solid var(--line); border-radius: 12px; padding: 6px 18px; }
 .seg { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; }
@@ -74,6 +75,7 @@ footer a { color: inherit; }
   <p>Everything runs on this iPad. Nothing you record leaves it.</p>
   <div class="row"><span>Arabic speech model (<span id="asrSize"></span> MB)</span><span id="asrState"></span></div>
   <div class="row"><span>Arabic to English translator (<span id="mtSize"></span> MB)</span><span id="mtState"></span></div>
+  <p id="mtErr" class="err" hidden></p>
   <p></p>
   <button id="download" class="primary">Download for offline use</button>
 </section>

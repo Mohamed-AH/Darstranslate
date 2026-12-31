@@ -2,7 +2,7 @@
 import { Segmenter } from "./segmenter.js";
 
 const MT_MODEL = "Xenova/opus-mt-ar-en";
-const MT_MB = 111 + 15;  // encoder + merged decoder, 8-bit, and ONNX Runtime
+const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
 const DIALECTS = [
   ["ar", "Standard Arabic (Fusha)"], ["ar-EG", "Egyptian"], ["ar-Levantine", "Levantine"], ["ar-Gulf", "Gulf"],
@@ -86,6 +86,7 @@ function renderHistory() {
 
 // ---------- translation ----------
 const mt = new Worker("mt-worker.js", { type: "module" });
+mt.onerror = e => { e.preventDefault?.(); mt.onmessage({ data: { type: "error", text: e.message || "the translator didn't start" } }); };
 let mtReady = false;
 const inFlight = new Map();  // request id -> {lesson, index}
 let reqId = 0;
@@ -117,11 +118,21 @@ mt.onmessage = ev => {
   } else if (m.type === "error") {
     if (String(m.id).startsWith("live-")) { liveBusy = false; return; }
     if (m.id) inFlight.delete(m.id);
+    if (mtReady) return;  // one sentence failed; the translator itself is fine
     setRow("mtState", "error");
-    status(`Translation problem: ${esc(m.text)}${navigator.onLine ? "" : " (you're offline: the translation model may not be downloaded yet)"}`);
+    $("mtErr").hidden = false;
+    $("mtErr").textContent = "Translator error: " + m.text + (navigator.onLine ? "" : " (you're offline, and the translator isn't downloaded yet)");
+    $("setup").hidden = false;
+    $("download").disabled = false;
+    $("download").textContent = "Try the download again";
   }
 };
-function loadMt() { setRow("mtState", "loading…"); mt.postMessage({ type: "load", model: MT_MODEL }); }
+function loadMt() {
+  if (mtReady) return;
+  $("mtErr").hidden = true;
+  setRow("mtState", "loading…");
+  mt.postMessage({ type: "load", model: MT_MODEL });
+}
 
 // ---------- speech recognition ----------
 const asr = new Worker("asr-worker.js");
@@ -207,6 +218,7 @@ async function download() {
   status("Downloading. Keep this page open; it's about " + (ASR_MB + MT_MB + 3) + " MB in all.");
   try { await navigator.storage?.persist?.(); } catch {}
   loadMt();
+  if (asrReady) return;
   try { await loadAsr(); } catch (e) { status("Download failed: " + esc(e.message)); $("download").disabled = false; setRow("asrState", "not downloaded"); }
 }
 

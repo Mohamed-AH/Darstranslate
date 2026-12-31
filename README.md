@@ -47,7 +47,7 @@ Free GitHub Pages needs a public repository. The code and models are open source
 
 1. Open the app's address in **Safari** (iPadOS 26 or newer is best; 17 or newer should work).
 2. Tap **Share › Add to Home Screen**, then open **Dars** from the Home Screen.
-3. With Wi-Fi on, tap **Download for offline use** and wait until both rows say *ready ✓* (about 160 MB in all).
+3. With Wi-Fi on, tap **Download for offline use** and wait until both rows say *ready ✓* (about 170 MB in all).
 4. Allow the microphone when asked.
 
 From then on it works in flight mode.
@@ -89,5 +89,5 @@ node tools/test-node.mjs lesson.f32 ar-EG
 | `tinyasr.wasm`, `tinyasr-relaxed.wasm` | tinyasr's WebAssembly builds (from its repository, commit c2e03f2) |
 | `ar.tzf.gz.part0`, `ar.tzf.gz.part1` | tinyasr's Arabic model, split in two (the app joins them) |
 | `silero_vad.onnx.gz` | Silero VAD (MIT), which tinyasr uses to find speech |
-| `transformers.js`, `ort-wasm-simd-threaded.*` | Transformers.js 4.4.0 and ONNX Runtime Web 1.31.1 (MIT). One string in `transformers.js` (line 36473) is written with a `\u0043` escape, the same text, because GitHub's secret scanner took the model name for an API key. |
+| `transformers.js` | Transformers.js 4.4.0, which brings ONNX Runtime Web 1.31.1 (MIT) and fetches its WebAssembly file from jsDelivr on the first run. One string in `transformers.js` (line 36473) is written with a `\u0043` escape, the same text, because GitHub's secret scanner took the model name for an API key. |
 | `LICENSE-*.txt` | licenses of tinyasr and Transformers.js (both Apache 2.0) |
