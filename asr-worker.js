@@ -36,7 +36,7 @@ function init(wasm, asr, vad) {
   return langs;
 }
 
-function start(lang, live) {
+function start(lang, live, terms) {
   stop(false);
   const l = put(new TextEncoder().encode((lang || "ar") + "\0")), err = x.tinyasr_alloc(512);
   mem()[err] = 0;
@@ -46,6 +46,12 @@ function start(lang, live) {
   const e = str(err);
   free(l); x.tinyasr_dealloc(err, 512);
   if (!S) throw new Error(e || "could not start recognition");
+  // Names and terms the lesson will use: tinyasr leans towards them when it's unsure (context biasing)
+  if (terms) {
+    const d = put(new TextEncoder().encode(terms + "\0"));
+    x.tinyasr_session_set_context(S, 0, d[0], 0, 0);
+    free(d);
+  }
 }
 
 function stop(post = true) {
@@ -59,7 +65,7 @@ onmessage = ev => {
   const m = ev.data;
   try {
     if (m.type === "init") postMessage({ type: "ready", langs: init(m.wasm, m.asr, m.vad) });
-    else if (m.type === "start") start(m.lang, m.live);
+    else if (m.type === "start") start(m.lang, m.live, m.terms);
     else if (m.type === "audio") {
       if (S) {
         const ev = events(withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length)));

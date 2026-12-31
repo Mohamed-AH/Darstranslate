@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { Segmenter } from "../segmenter.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const [audioPath, lang = "ar"] = process.argv.slice(2);
+const [audioPath, lang = "ar", terms = ""] = process.argv.slice(2);
 if (!audioPath) { console.error("usage: node tools/test-node.mjs audio.f32 [dialect]"); process.exit(1); }
 
 const out = [];
@@ -33,7 +33,7 @@ const segments = [];
 const seg = new Segmenter(s => { segments.push(s); console.log(`[${s.start.toFixed(1)}-${s.end.toFixed(1)} s] ${s.ar}`); });
 const b = fs.readFileSync(audioPath);
 const pcm = new Float32Array(b.buffer, b.byteOffset, b.length / 4);
-send({ type: "start", lang, live: false });
+send({ type: "start", lang, live: false, terms });
 t = performance.now();
 for (let i = 0; i < pcm.length; i += 1600) {
   send({ type: "audio", x: pcm.slice(i, i + 1600) });

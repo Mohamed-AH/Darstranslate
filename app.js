@@ -1,7 +1,7 @@
 // Dars: live Arabic lesson transcription (tinyasr) and English translation (Opus-MT), all on the device.
 import { Segmenter } from "./segmenter.js";
 
-export const APP_VERSION = "1.5";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
+export const APP_VERSION = "1.6";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
@@ -86,6 +86,8 @@ function renderHistory() {
 }
 
 // ---------- translation ----------
+// "Allah" in place of "God", if chosen (Opus-MT writes "God" for الله)
+const wording = t => $("allah").checked ? t.replace(/\bGod's\b/g, "Allah's").replace(/\bGod\b/g, "Allah").replace(/\bgods?\b(?= (?:bless|willing))/gi, "Allah") : t;
 const mt = new Worker("mt-worker.js", { type: "module" });
 mt.onerror = e => { e.preventDefault?.(); mt.onmessage({ data: { type: "error", text: e.message || "the translator didn't start" } }); };
 let mtReady = false;
@@ -111,11 +113,11 @@ mt.onmessage = ev => {
     if (lesson) translateMissing(lesson);
   } else if (m.type === "result" && String(m.id).startsWith("live-")) {
     liveBusy = false;
-    if (m.id === "live-" + liveId && !$("liveBox").hidden) $("liveEn").textContent = m.text.trim() + " …";
+    if (m.id === "live-" + liveId && !$("liveBox").hidden) $("liveEn").textContent = wording(m.text.trim()) + " …";
   } else if (m.type === "result") {
     const r = inFlight.get(m.id); inFlight.delete(m.id);
     if (!r) return;
-    r.l.segments[r.i].en = m.text.trim();
+    r.l.segments[r.i].en = wording(m.text.trim());
     saveLessons();
     if (r.l === lesson) updateSeg(r.i);
   } else if (m.type === "error") {
@@ -151,6 +153,8 @@ const seg = new Segmenter(({ ar }) => {
   if (i === 0) renderHistory();
   if (mtReady) translate(lesson, i);
 });
+// a short sentence waits for the next one; after 5 s with nothing new it goes to the translator alone
+setInterval(() => { if (seg.idle(5000)) { seg.flush(); renderLive(); } }, 1000);
 asr.onmessage = ev => {
   const m = ev.data;
   if (m.type === "ready") { asrReady = true; setRow("asrState", "ready ✓", true); checkReady(); }
@@ -305,7 +309,7 @@ async function start() {
   // carry on the lesson on screen if it's the latest one, in the same dialect; else start a new one
   if (!lesson || lesson !== lessons[0] || (lesson.segments.length && lesson.dialect !== $("dialect").value)) newLesson();
   seg.reset();
-  asr.postMessage({ type: "start", lang: $("dialect").value, live: true });
+  asr.postMessage({ type: "start", lang: $("dialect").value, live: true, terms: $("terms").value.trim() });
   try {
     recording = await openMic(x => asr.postMessage({ type: "audio", x }, [x.buffer]));
   } catch (e) {
@@ -341,7 +345,7 @@ async function transcribeFile(file) {
   newLesson();
   seg.reset();
   fileRun = true;
-  asr.postMessage({ type: "start", lang: $("dialect").value, live: false });
+  asr.postMessage({ type: "start", lang: $("dialect").value, live: false, terms: $("terms").value.trim() });
   for (let i = 0; i < pcm.length; i += 1600) asr.postMessage({ type: "audio", x: pcm.slice(i, i + 1600) });
   asr.postMessage({ type: "stop" });
   status(`Transcribing ${esc(file.name)} (${Math.round(dec.duration)} s of audio)…`);
@@ -369,6 +373,10 @@ function boot() {
   $("dialect").innerHTML = DIALECTS.map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
   $("dialect").value = store.get("dialect", "ar");
   $("dialect").onchange = () => store.set("dialect", $("dialect").value);
+  $("terms").value = store.get("terms", "");
+  $("terms").onchange = () => store.set("terms", $("terms").value);
+  $("allah").checked = store.get("allah", false);
+  $("allah").onchange = () => store.set("allah", $("allah").checked);
   $("start").onclick = () => (recording ? stop() : start());
   $("download").onclick = download;
   $("share").onclick = share;

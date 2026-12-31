@@ -93,6 +93,13 @@ async function load(model) {
   return loading;
 }
 
+// Removes a word or short phrase repeated three or more times in a row ("no, no, no, no" -> "no").
+export function tidy(t) {
+  let prev;
+  do { prev = t; t = t.replace(/\b([\w']+(?:[ ,]+[\w']+){0,3})(?:[ ,]+\1\b){2,}/gi, "$1"); } while (t !== prev);
+  return t.replace(/\s{2,}/g, " ").trim();
+}
+
 // one sentence at a time, in order
 let queue = Promise.resolve();
 onmessage = ev => {
@@ -104,8 +111,12 @@ onmessage = ev => {
       try {
         if (!translator) await load(m.model);
         const t = performance.now();
-        const out = await translator(m.text, { max_new_tokens: 256 });
-        postMessage({ type: "result", id: m.id, text: out[0]?.translation_text ?? "", ms: performance.now() - t });
+        const words = m.text.split(/\s+/).length;
+        const out = await translator(m.text, {
+          max_new_tokens: Math.min(200, Math.round(words * 2.5) + 12),  // English runs ~1.3x the Arabic word count
+          no_repeat_ngram_size: 3, repetition_penalty: 1.15,             // stops "hey, hey, hey…" loops
+        });
+        postMessage({ type: "result", id: m.id, text: tidy(out[0]?.translation_text ?? ""), ms: performance.now() - t });
       } catch (err) {
         postMessage({ type: "error", id: m.id, text: String((err && err.message) || err) });
       }
