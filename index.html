@@ -57,6 +57,9 @@ label.chk { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align
 .time { grid-row: span 2; color: var(--faint); font-size: 13px; padding-top: 4px; font-variant-numeric: tabular-nums; }
 .ar { font-size: calc(var(--size) * 1.15); line-height: 1.7; text-align: right; font-family: "Geeza Pro", "SF Arabic", -apple-system, sans-serif; }
 .en { font-size: var(--size); margin-top: 4px; }
+.terms { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.terms b { font-weight: 600; color: var(--text); font-family: "Geeza Pro", "SF Arabic", -apple-system, sans-serif; }
+body[data-view="ar"] .terms { display: none; }
 .en.wait { color: var(--faint); font-style: italic; font-size: 15px; }
 body[data-view="en"] .ar, body[data-view="ar"] .en { display: none; }
 #liveBox { margin: 8px 18px 0; padding: 10px 16px; border-radius: 12px; border: 1px dashed var(--line); color: var(--muted); }

@@ -1,7 +1,8 @@
 // Dars: live Arabic lesson transcription (tinyasr) and English translation (Opus-MT), all on the device.
 import { Segmenter } from "./segmenter.js";
+import { findTerms } from "./terms.js";
 
-export const APP_VERSION = "1.7";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
+export const APP_VERSION = "1.8";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
@@ -49,7 +50,9 @@ function render() {
 }
 function segHtml(s, i) {
   const en = s.en == null ? `<div class="en wait">Translating…</div>` : `<div class="en" lang="en">${esc(s.en)}</div>`;
-  return `<div class="seg" id="seg-${i}"><div class="time">${clock(s.at)}</div><div class="ar" lang="ar" dir="rtl">${esc(s.ar)}</div>${en}</div>`;
+  const terms = findTerms(s.ar);
+  const tl = terms.length ? `<div class="terms">${terms.map(t => `<span><b lang="ar" dir="rtl">${esc(t.ar)}</b> ${esc(wording(t.en))}</span>`).join("")}</div>` : "";
+  return `<div class="seg" id="seg-${i}"><div class="time">${clock(s.at)}</div><div class="ar" lang="ar" dir="rtl">${esc(s.ar)}</div>${en}${tl}</div>`;
 }
 function updateSeg(i) {
   const el = $("seg-" + i);
@@ -354,7 +357,10 @@ async function transcribeFile(file) {
 // ---------- save / share ----------
 function lessonText(l) {
   const head = `Arabic lesson, ${day(l.started)} ${clock(l.started)} (${dialectName(l.dialect)})\n\n`;
-  return head + l.segments.map(s => `[${clock(s.at)}]\n${s.ar}\n${s.en ?? "(not translated yet)"}\n`).join("\n");
+  return head + l.segments.map(s => {
+    const terms = findTerms(s.ar).map(t => `${t.ar}: ${wording(t.en)}`).join("; ");
+    return `[${clock(s.at)}]\n${s.ar}\n${s.en ?? "(not translated yet)"}\n${terms ? "Terms: " + terms + "\n" : ""}`;
+  }).join("\n");
 }
 async function share() {
   if (!lesson || !lesson.segments.length) { status("Nothing to save yet."); return; }
