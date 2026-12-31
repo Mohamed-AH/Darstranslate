@@ -23,7 +23,7 @@ export class Segmenter {
   handle(events) {
     for (const e of events) {
       if (e.type === "commit") {
-        for (const w of e.words) this.#add(w);
+        for (const w of this.#guard(e.words)) this.#add(w);
         this.partial = [];
         if (e.words.length) this.lastChange = Date.now();
       } else if (e.type === "partial") {
@@ -35,6 +35,19 @@ export class Segmenter {
         // only sent when the paragraph model is loaded (this app doesn't load it); ignore
       }
     }
+  }
+
+  // The final pass re-hears each sentence and can leave out stretches it takes for silence. When it writes far
+  // fewer words than the live text showed for the same stretch of time, the live words are kept instead.
+  #guard(words) {
+    if (!words.length || !this.partial.length) return words;
+    const s = words[0].start - 0.3, e = words[words.length - 1].end + 0.3;
+    const live = this.partial.filter(w => w.start >= s && w.end <= e && (w.text || "").trim());
+    if (live.length >= words.length * 1.5 && live.length - words.length >= 4) {
+      this.replaced = (this.replaced || 0) + 1;
+      return live;
+    }
+    return words;
   }
 
   #add(w) {

@@ -5,6 +5,29 @@
 // Based on the tinyasr web demo (Apache 2.0, https://github.com/dkaraush/tinyasr).
 let x = null, MEM = null, M = 0, S = 0;
 
+// Level control: a teacher across the room reaches the mic quietly, and tinyasr's voice detector then treats stretches
+// of quiet speech as silence and leaves them out of the final text (the live text showed them, the saved text lost
+// them). Speech is brought up to a steady level first: the gain follows the loudest recent speech, rises slowly
+// (about 2 s to settle), falls fast when it gets loud, and stays between 1x and 30x.
+const TARGET = 0.08, MAX_GAIN = 30;
+let level = 0, gain = 1;
+function leveled(a) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += a[i] * a[i];
+  const rms = Math.sqrt(sum / a.length);
+  const k = a.length / 16000;                                    // seconds in this piece
+  level = rms > level ? level + (rms - level) * Math.min(1, k / 0.05) : level * Math.exp(-k / 4);
+  const want = Math.max(1, Math.min(MAX_GAIN, TARGET / Math.max(level, 1e-4)));
+  const g0 = gain;
+  gain = want < gain ? want : gain + (want - gain) * Math.min(1, k / 2);
+  const out = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    const v = a[i] * (g0 + (gain - g0) * i / a.length);
+    out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+  }
+  return out;
+}
+
 const mem = () => new Uint8Array(MEM.buffer);
 function str(p) {
   if (!p) return null;
@@ -38,6 +61,7 @@ function init(wasm, asr, vad) {
 
 function start(lang, live, terms) {
   stop(false);
+  level = 0; gain = 1;
   const l = put(new TextEncoder().encode((lang || "ar") + "\0")), err = x.tinyasr_alloc(512);
   mem()[err] = 0;
   // clock: wall time for the microphone; none (audio time) for a file fed faster than real time.
@@ -68,7 +92,8 @@ onmessage = ev => {
     else if (m.type === "start") start(m.lang, m.live, m.terms);
     else if (m.type === "audio") {
       if (S) {
-        const ev = events(withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length)));
+        const pcm = leveled(m.x);
+        const ev = events(withPcm(pcm, p => x.tinyasr_session_push(S, p, pcm.length)));
         if (ev.length) postMessage({ type: "events", ev });
       }
     } else if (m.type === "stop") { stop(); postMessage({ type: "stopped" }); }

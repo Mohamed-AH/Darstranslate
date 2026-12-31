@@ -1,7 +1,7 @@
 // Dars: live Arabic lesson transcription (tinyasr) and English translation (Opus-MT), all on the device.
 import { Segmenter } from "./segmenter.js";
 
-export const APP_VERSION = "1.6";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
+export const APP_VERSION = "1.7";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
@@ -276,7 +276,7 @@ async function download() {
 // ---------- microphone ----------
 // The mic at the device's own rate, resampled to 16 kHz in an AudioWorklet (the tinyasr demo's resampler), 40 ms pieces.
 async function openMic(onChunk) {
-  const processing = $("boost").checked;  // browser's noise suppression and gain: may help with a far-away teacher
+  const processing = !$("raw").checked;  // the iPad's own noise suppression and gain, on unless turned off
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: processing, noiseSuppression: processing, autoGainControl: processing },
   });
@@ -375,6 +375,8 @@ function boot() {
   $("dialect").onchange = () => store.set("dialect", $("dialect").value);
   $("terms").value = store.get("terms", "");
   $("terms").onchange = () => store.set("terms", $("terms").value);
+  $("raw").checked = store.get("raw", false);
+  $("raw").onchange = () => store.set("raw", $("raw").checked);
   $("allah").checked = store.get("allah", false);
   $("allah").onchange = () => store.set("allah", $("allah").checked);
   $("start").onclick = () => (recording ? stop() : start());
