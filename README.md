@@ -52,6 +52,9 @@ Free GitHub Pages needs a public repository. The code and models are open source
 
 From then on it works in flight mode.
 
+After an update to the site, reload Dars twice: the first load fetches the new version in the background, the
+second one uses it. The downloaded models stay on the iPad.
+
 ## In class
 
 - Choose the dialect the teacher speaks (Standard Arabic, Egyptian, Levantine, Gulf, …) before **Start**.
