@@ -2,7 +2,7 @@
 // App files (html, js, manifest, icons) are served from the cache and refreshed in the background when online.
 // Big files (models, wasm, libraries) are served from the cache only, after their first download.
 // The translation model from Hugging Face is cached by Transformers.js itself, so cross-origin requests pass through.
-const SHELL_CACHE = "dars-shell-v2";  // bump on every release of the app files
+const SHELL_CACHE = "dars-shell-1.3";  // the app version (APP_VERSION in app.js): bump on every release
 const BIG_CACHE = "dars-big-v1";      // models and wasm: kept across releases, so no new download
 const SHELL = ["./", "index.html", "app.js", "segmenter.js", "asr-worker.js", "mt-worker.js", "transformers.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "apple-touch-icon.png"];

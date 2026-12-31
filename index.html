@@ -38,6 +38,8 @@ button:disabled, select:disabled, label.btn.disabled { opacity: .45; pointer-eve
 label.btn input { display: none; }
 label.chk { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .spacer { flex: 1; }
+.bar.small { font-size: 14px; color: var(--muted); padding-top: 8px; }
+.bar.small button { font-size: 14px; min-height: 36px; padding: 6px 12px; }
 #status { color: var(--muted); font-size: 14px; padding: 2px 18px 8px; min-height: 26px; }
 #setup { margin: 4px 18px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
 #setup h2 { font-size: 17px; margin: 0 0 6px; }
@@ -104,7 +106,12 @@ footer a { color: inherit; }
 <div id="status"></div>
 <div id="transcript"></div>
 <div id="liveBox" hidden><div id="live" dir="rtl" lang="ar"></div><div id="liveEn" lang="en"></div></div>
-<footer>Speech recognition: <a href="https://github.com/dkaraush/tinyasr">tinyasr</a> by Telegram (Apache 2.0).
+<div class="bar small">
+  <span id="storage"></span>
+  <button id="cleanOld">Remove old copies</button>
+  <button id="cleanAll">Remove downloaded models</button>
+</div>
+<footer>Dars version <b id="version"></b>. Speech recognition: <a href="https://github.com/dkaraush/tinyasr">tinyasr</a> by Telegram (Apache 2.0).
   Translation: <a href="https://huggingface.co/Helsinki-NLP/opus-mt-ar-en">Opus-MT</a> (Apache 2.0) with Transformers.js.</footer>
 <script type="module" src="app.js"></script>
 </body>

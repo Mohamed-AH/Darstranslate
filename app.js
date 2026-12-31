@@ -1,6 +1,7 @@
 // Dars: live Arabic lesson transcription (tinyasr) and English translation (Opus-MT), all on the device.
 import { Segmenter } from "./segmenter.js";
 
+export const APP_VERSION = "1.3";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;
@@ -102,6 +103,7 @@ function translateMissing(l) {
 mt.onmessage = ev => {
   const m = ev.data;
   if (m.type === "progress") {
+    if ($("mtState").textContent.startsWith("loading from")) return;
     setRow("mtState", m.total ? `${Math.round(100 * m.loaded / m.total)}% of ${Math.round(m.total / 1e6)} MB` : "starting…");
   } else if (m.type === "ready") {
     mtReady = true; setRow("mtState", "ready ✓", true); checkReady();
@@ -123,14 +125,15 @@ mt.onmessage = ev => {
     $("mtErr").hidden = false;
     $("mtErr").textContent = "Translator error: " + m.text + (navigator.onLine ? "" : " (you're offline, and the translator isn't downloaded yet)");
     $("setup").hidden = false;
+    $("download").hidden = false;
     $("download").disabled = false;
     $("download").textContent = "Try the download again";
   }
 };
-function loadMt() {
+function loadMt(local) {
   if (mtReady) return;
   $("mtErr").hidden = true;
-  setRow("mtState", "loading…");
+  setRow("mtState", local ? "loading from this iPad…" : "loading…");
   mt.postMessage({ type: "load", model: MT_MODEL });
 }
 
@@ -206,13 +209,52 @@ function setRow(id, text, ok) { $(id).textContent = text; $(id).classList.toggle
 function checkReady() {
   $("start").disabled = !asrReady;
   $("fileBtn").classList.toggle("disabled", !asrReady);
+  $("download").hidden = asrReady && mtReady;
+  showStorage();
   if (asrReady && mtReady) {
-    store.set("downloaded", true);
     $("setup").hidden = true;
     $("offline").hidden = false;
     if (!recording) status("Ready. Works with no internet.");
   }
 }
+// ---------- what's on this iPad ----------
+const SHELL_CACHE = "dars-shell-" + APP_VERSION, BIG_CACHE = "dars-big-v1", MT_CACHE = "transformers-cache";
+async function onIpad() {
+  const has = async (cache, test) => {
+    try { const c = await caches.open(cache); return (await c.keys()).some(r => test(r.url)); } catch { return false; }
+  };
+  return {
+    asr: (await has(BIG_CACHE, u => u.endsWith("ar.tzf.gz.part1"))) && (await has(BIG_CACHE, u => u.endsWith("ar.tzf.gz.part0"))),
+    mt: await has(MT_CACHE, u => u.includes("opus-mt-ar-en") && u.includes("decoder_model_merged_quantized")),
+  };
+}
+async function showStorage() {
+  try {
+    const e = await navigator.storage.estimate();
+    $("storage").textContent = `Dars uses ${Math.round(e.usage / 1048576)} MB on this iPad.`;
+  } catch { $("storage").textContent = ""; }
+}
+// Old app versions and half-finished downloads; the models in use and this version stay.
+async function removeOldCopies() {
+  let n = 0;
+  for (const k of await caches.keys()) {
+    if (k === SHELL_CACHE || k === BIG_CACHE || k === MT_CACHE) continue;
+    await caches.delete(k); n++;
+  }
+  const keep = /\/(ar\.tzf\.gz\.part[01]|silero_vad\.onnx\.gz|tinyasr(-relaxed)?\.wasm)$/;
+  const big = await caches.open(BIG_CACHE);
+  for (const r of await big.keys()) if (!keep.test(new URL(r.url).pathname)) { await big.delete(r); n++; }
+  const mtc = await caches.open(MT_CACHE);
+  for (const r of await mtc.keys()) if (!/opus-mt-ar-en|onnxruntime-web/.test(r.url)) { await mtc.delete(r); n++; }
+  await showStorage();
+  status(n ? `Removed ${n} old file${n > 1 ? "s" : ""}. ${$("storage").textContent}` : "No old copies found. " + $("storage").textContent);
+}
+async function removeEverything() {
+  if (!confirm("Remove Dars's downloaded models from this iPad? Your lesson transcripts stay. You'll need internet to download the models again.")) return;
+  for (const k of await caches.keys()) await caches.delete(k);
+  location.reload();
+}
+
 async function download() {
   $("download").disabled = true;
   status("Downloading. Keep this page open; it's about " + (ASR_MB + MT_MB + 3) + " MB in all.");
@@ -325,6 +367,8 @@ function boot() {
   $("start").onclick = () => (recording ? stop() : start());
   $("download").onclick = download;
   $("share").onclick = share;
+  $("cleanOld").onclick = () => removeOldCopies().catch(e => status("Couldn't remove old copies: " + esc(e.message)));
+  $("cleanAll").onclick = () => removeEverything().catch(e => status("Couldn't remove the files: " + esc(e.message)));
   $("new").onclick = () => { if (recording) stop(); newLesson(); seg.reset(); renderLive(); status("New lesson."); };
   $("file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) transcribeFile(f).catch(err => status("Couldn't read that file: " + esc(err.message))); };
   $("history").onchange = e => {
@@ -350,14 +394,16 @@ function boot() {
   renderHistory(); render();
   setRow("asrState", "not downloaded"); setRow("mtState", "not downloaded");
   $("asrSize").textContent = ASR_MB; $("mtSize").textContent = MT_MB;
-  if (store.get("downloaded", false)) {  // already on this iPad: load from the cache, no internet needed
-    status("Loading the models…");
-    loadMt();
-    loadAsr().catch(e => { status("Couldn't load the speech model: " + esc(e.message)); $("setup").hidden = false; });
-  } else {
-    $("setup").hidden = false;
-    status("First time: download the models once while you have internet.");
-  }
+  $("version").textContent = APP_VERSION;
+  $("setup").hidden = false;
+  // Each model that's already on this iPad loads from there by itself, with no download and no internet.
+  onIpad().then(({ asr: a, mt: t }) => {
+    if (a) { setRow("asrState", "loading from this iPad…"); loadAsr().catch(e => { status("Couldn't load the speech model: " + esc(e.message)); setRow("asrState", "not downloaded"); }); }
+    if (t) loadMt(true);
+    if (!a || !t) status("Download what's missing once, while you have internet.");
+    else status("Loading from this iPad…");
+    showStorage();
+  });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(e => console.warn("sw", e));
 }
 boot();
