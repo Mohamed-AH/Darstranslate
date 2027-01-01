@@ -64,7 +64,7 @@ const LIST = [
 // words whose bare form (without ال) means something else
 const EXACT = new Set(["الحديث", "الظاهر", "المحكم", "المتشابه", "الذكر", "الحدود", "الفرض", "الواجب", "الحرام", "الحلال", "الغيب", "النية", "الوعد", "الدليل", "المجمل", "العدة", "الآخرة", "الأعمال", "السند", "المتن", "الراوي", "المفصل"]);
 
-const norm = s => s.replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+export const norm = s => s.replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 const PREFIX = /^(?:[وف]?(?:[بلك])?)/;
 
 // every way a word can appear: as written, with ال dropped (unless exact), and after the prefixes
@@ -77,7 +77,7 @@ function forms(word, exact) {
 const ENTRIES = LIST.map(([ar, en]) => ({ ar, en, words: norm(ar).split(/\s+/), exact: EXACT.has(ar) }));
 
 // one token against one word of an entry; prefixes and dropping ال are allowed on the first word only
-function matches(token, word, first, exact) {
+export function matches(token, word, first, exact) {
   const t = norm(token).replace(/[^\u0621-\u064A]/g, "");
   if (!first) return t === word;
   for (const f of forms(word, exact)) {

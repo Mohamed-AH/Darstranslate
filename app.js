@@ -2,7 +2,7 @@
 import { Segmenter } from "./segmenter.js";
 import { findTerms } from "./terms.js";
 
-export const APP_VERSION = "1.8.1";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
+export const APP_VERSION = "1.9";  // also in sw.js (SHELL_CACHE) and shown at the bottom of the page
 const MT_MODEL = "Xenova/opus-mt-ar-en";
 const MT_MB = 111 + 28;  // encoder + merged decoder, 8-bit, and ONNX Runtime (from jsDelivr)
 const ASR_MB = 31;

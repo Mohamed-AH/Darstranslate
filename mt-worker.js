@@ -4,6 +4,7 @@
 // Messages in:  {type:"load", model}  {type:"translate", id, text}
 // Messages out: {type:"progress", loaded, total}  {type:"ready", ms}  {type:"result", id, text, ms}  {type:"error", id?, text}
 import { pipeline, env } from "./transformers.js";
+import { protect, restore, decent } from "./phrases.js";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -112,11 +113,12 @@ onmessage = ev => {
         if (!translator) await load(m.model);
         const t = performance.now();
         const words = m.text.split(/\s+/).length;
-        const out = await translator(m.text, {
+        const p = protect(m.text);  // names, honorifics, terms and du'a phrases get fixed English (see phrases.js)
+        const out = await translator(p.text, {
           max_new_tokens: Math.min(200, Math.round(words * 2.5) + 12),  // English runs ~1.3x the Arabic word count
           no_repeat_ngram_size: 3, repetition_penalty: 1.15,             // stops "hey, hey, hey…" loops
         });
-        postMessage({ type: "result", id: m.id, text: tidy(out[0]?.translation_text ?? ""), ms: performance.now() - t });
+        postMessage({ type: "result", id: m.id, text: decent(tidy(restore(out[0]?.translation_text ?? "", p.fills))), ms: performance.now() - t });
       } catch (err) {
         postMessage({ type: "error", id: m.id, text: String((err && err.message) || err) });
       }

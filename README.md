@@ -21,9 +21,13 @@ audio or text leaves the iPad.
 5. `terms.js` holds about 130 Islamic terms the translator often gets wrong (creed, hadith, fiqh, honorifics).
    Under each English line, Dars lists the ones it finds in that sentence with their usual English, such as
    الردة: apostasy. The saved text file includes them.
-6. Each lesson is saved in the browser's storage on the iPad. **Save / Share** exports it as a text file
+6. `phrases.js` gives fixed English for about 120 names, honorifics, terms and du'a phrases inside the sentence
+   itself: each one is swapped for a marker (T1, T2…) that the translator copies through, then for its English.
+   So أهل السنة comes out as "Ahl al-Sunnah" and صلى الله عليه وسلم as "ﷺ". Crude words the translator sometimes
+   makes of du'a phrases are replaced with "[unclear]".
+7. Each lesson is saved in the browser's storage on the iPad. **Save / Share** exports it as a text file
    (Arabic and English, with times), for example to the Files app.
-7. `sw.js` keeps every file of the app in the browser's cache, so it opens with no internet. Transformers.js keeps
+8. `sw.js` keeps every file of the app in the browser's cache, so it opens with no internet. Transformers.js keeps
    the translation model in its own cache.
 
 ## Put it online once (needs HTTPS for the microphone)
@@ -91,6 +95,7 @@ node tools/test-node.mjs lesson.f32 ar-EG
 | `index.html`, `app.js` | the page and its logic |
 | `asr-worker.js`, `segmenter.js` | speech recognition and sentence splitting |
 | `terms.js` | the list of Islamic terms shown under each English line |
+| `phrases.js` | fixed English for names, honorifics, terms and du'a phrases, put into the translation |
 | `mt-worker.js` | translation |
 | `sw.js`, `manifest.webmanifest`, icons | offline support and Home Screen install |
 | `worker.js`, `wrangler.jsonc`, `.assetsignore` | the Cloudflare Worker that serves the site and passes on the translator's downloads |
